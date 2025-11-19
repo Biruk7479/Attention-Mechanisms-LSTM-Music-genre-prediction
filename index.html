@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Genre Classification - LSTM</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ffffff 0%, #f5f5f5 50%, #e0e0e0 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 3px solid #555;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-left: 4px solid #333;
+        }
+
+        .info-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .info-item .label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-item .value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .test-section {
+            margin-top: 30px;
+        }
+
+        .test-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .input-group select,
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .input-group select:focus,
+        .input-group input:focus {
+            outline: none;
+            border-color: #333;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);
+            color: white;
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-card {
+            margin-top: 30px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            padding: 25px;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card.show {
+            display: block;
+        }
+
+        .result-main {
+            text-align: center;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .result-main .genre {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #000;
+            margin: 10px 0;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-main .confidence {
+            font-size: 1.3em;
+            color: #555;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .detail-item .label {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .detail-item .value {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin-top: 5px;
+        }
+
+        .probability-bars {
+            margin-top: 20px;
+        }
+
+        .probability-bars h4 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .prob-item {
+            margin-bottom: 12px;
+        }
+
+        .prob-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .prob-bar {
+            height: 24px;
+            background: #e9ecef;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .prob-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #555 0%, #000 100%);
+            transition: width 0.5s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .status-badge.correct {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-badge.incorrect {
+            background: #333;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #333;
+            font-size: 1.1em;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .error-message {
+            background: #333;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* Tab Styles */
+        .tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1em;
+            cursor: pointer;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .tab-btn:hover {
+            color: #333;
+        }
+
+        .tab-btn.active {
+            color: #000;
+            border-bottom-color: #000;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* File Upload Styles */
+        .file-upload-wrapper {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-upload-label {
+            display: block;
+            padding: 30px;
+            background: #f8f9fa;
+            border: 2px dashed #555;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-upload-label:hover {
+            background: #e9ecef;
+            border-color: #000;
+        }
+
+        .file-upload-label span {
+            color: #333;
+            font-weight: 500;
+        }
+
+        /* Audio Player Styles */
+        .audio-player-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .audio-player-container.show {
+            display: block;
+        }
+
+        .audio-player-container h4 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .audio-player-container audio {
+            width: 100%;
+            outline: none;
+        }
+
+        .audio-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+
+            .tab-container {
+                flex-direction: column;
+            }
+
+            .tab-btn {
+                border-bottom: none;
+                border-left: 3px solid transparent;
+            }
+
+            .tab-btn.active {
+                border-left-color: #000;
+                border-bottom-color: transparent;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Music Genre Classifier</h1>
+            <p>Pure LSTM Model for Genre Classification</p>
+        </div>
+
+        <div class="content">
+            <!-- Model Info -->
+            <div class="info-card">
+                <h3>Model Information</h3>
+                <div class="info-grid" id="modelInfo">
+                    <div class="info-item">
+                        <div class="label">Model Type</div>
+                        <div class="value">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Accuracy</div>
+                        <div class="value">--%</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Genres</div>
+                        <div class="value">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Test Section -->
+            <div class="test-section">
+                <h2>Test the Model</h2>
+                
+                <!-- Tab Navigation -->
+                <div class="tab-container">
+                    <button class="tab-btn active" onclick="switchTab('dataset')">
+                        Test from Dataset
+                    </button>
+                    <button class="tab-btn" onclick="switchTab('upload')">
+                        Upload Your Audio
+                    </button>
+                </div>
+
+                <!-- Dataset Tab -->
+                <div id="datasetTab" class="tab-content active">
+                    <div class="input-group">
+                        <label for="sampleSelect">Select a sample from the dataset:</label>
+                        <select id="sampleSelect" onchange="loadDatasetAudio()">
+                            <option value="">Loading samples...</option>
+                        </select>
+                    </div>
+
+                    <!-- Audio Player for Dataset -->
+                    <div class="audio-player-container" id="datasetAudioPlayerContainer">
+                        <h4>🎵 Preview Audio</h4>
+                        <audio id="datasetAudioPlayer" controls></audio>
+                        <div class="audio-info">
+                            <span id="datasetAudioFileName">-</span>
+                            <span id="datasetAudioGenre">-</span>
+                        </div>
+                    </div>
+
+                    <button class="btn" id="predictBtn" onclick="predictSample()">
+                        Predict Genre
+                    </button>
+                </div>
+
+                <!-- Upload Tab -->
+                <div id="uploadTab" class="tab-content">
+                    <div class="input-group">
+                        <label for="audioFile">Upload an audio file (.wav, .mp3, .ogg, .flac, .m4a, .aac):</label>
+                        <div class="file-upload-wrapper">
+                            <input type="file" id="audioFile" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac,.wma,.aiff,audio/*" onchange="handleFileSelect(event)">
+                            <div class="file-upload-label">
+                                <span id="fileName">No file selected</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Audio Player -->
+                    <div class="audio-player-container" id="audioPlayerContainer">
+                        <h4>🎵 Preview Audio</h4>
+                        <audio id="audioPlayer" controls></audio>
+                        <div class="audio-info">
+                            <span id="audioFileName">-</span>
+                            <span id="audioDuration">-</span>
+                        </div>
+                    </div>
+
+                    <button class="btn" id="uploadBtn" disabled>
+                        Analyze Audio
+                    </button>
+                </div>
+
+                <div class="loading" id="loading">
+                    Analyzing audio features
+                </div>
+
+                <div class="error-message" id="errorMessage"></div>
+
+                <!-- Results -->
+                <div class="result-card" id="resultCard">
+                    <div class="result-main">
+                        <div style="font-size: 1em; color: #666;">Predicted Genre:</div>
+                        <div class="genre" id="predictedGenre">ROCK</div>
+                        <div class="confidence">
+                            Confidence: <span id="confidence">95.5%</span>
+                        </div>
+                    </div>
+
+                    <div class="result-details">
+                        <div class="detail-item">
+                            <div class="label">Actual Genre</div>
+                            <div class="value" id="actualGenre">-</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Filename</div>
+                            <div class="value" id="filename">-</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Result</div>
+                            <div class="value">
+                                <span class="status-badge" id="statusBadge">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="probability-bars">
+                        <h4>Probability Distribution</h4>
+                        <div id="probabilityBars"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let samples = [];
+        let selectedFile = null;
+
+        // Prevent any form submissions or page reloads
+        window.addEventListener('beforeunload', function(e) {
+            console.log('[WARNING] Page is about to unload!');
+        });
+
+        // Catch all JavaScript errors
+        window.addEventListener('error', function(e) {
+            console.error('[ERROR] JavaScript error:', e.error);
+            console.error('Message:', e.message);
+            console.error('Filename:', e.filename);
+            console.error('Line:', e.lineno);
+        });
+
+        // Load model info and samples on page load
+        async function init() {
+            try {
+                console.log('[INFO] Initializing application...');
+                
+                // Add event listeners to prevent page reloads
+                const uploadBtn = document.getElementById('uploadBtn');
+                if (uploadBtn) {
+                    uploadBtn.addEventListener('click', function(e) {
+                        console.log('[CLICK] Upload button clicked');
+                        e.preventDefault();
+                        e.stopPropagation();
+                        predictUploadedAudio();
+                        return false;
+                    });
+                    console.log('[INFO] Upload button event listener added');
+                }
+                
+                await loadModelInfo();
+                await loadSamples();
+                console.log('[INFO] Application initialized successfully');
+            } catch (error) {
+                console.error('[ERROR] Initialization failed:', error);
+            }
+        }
+
+        // Tab switching
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            if (tab === 'dataset') {
+                document.getElementById('datasetTab').classList.add('active');
+            } else {
+                document.getElementById('uploadTab').classList.add('active');
+            }
+
+            // Hide results when switching tabs
+            document.getElementById('resultCard').classList.remove('show');
+            document.getElementById('errorMessage').classList.remove('show');
+        }
+
+        // Load audio for selected dataset sample
+        function loadDatasetAudio() {
+            const sampleIndex = document.getElementById('sampleSelect').value;
+            
+            if (!sampleIndex) {
+                document.getElementById('datasetAudioPlayerContainer').classList.remove('show');
+                return;
+            }
+
+            const sample = samples[sampleIndex];
+            if (!sample) return;
+
+            // Extract genre from filename (e.g., "blues.00000.wav" -> "blues")
+            const genre = sample.actual_genre;
+            const filename = sample.filename;
+
+            // Set audio source
+            const audioPlayer = document.getElementById('datasetAudioPlayer');
+            audioPlayer.src = `${API_URL}/audio/${genre}/${filename}`;
+
+            // Update info
+            document.getElementById('datasetAudioFileName').textContent = filename;
+            document.getElementById('datasetAudioGenre').textContent = `Genre: ${genre}`;
+
+            // Show player
+            document.getElementById('datasetAudioPlayerContainer').classList.add('show');
+        }
+
+        // Handle file selection
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                selectedFile = file;
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('uploadBtn').disabled = false;
+                
+                // Show audio player
+                const audioPlayer = document.getElementById('audioPlayer');
+                const audioPlayerContainer = document.getElementById('audioPlayerContainer');
+                const audioFileName = document.getElementById('audioFileName');
+                const audioDuration = document.getElementById('audioDuration');
+                
+                // Create object URL for the file
+                const audioURL = URL.createObjectURL(file);
+                audioPlayer.src = audioURL;
+                
+                // Update file info
+                audioFileName.textContent = file.name;
+                
+                // Get duration when metadata loads
+                audioPlayer.addEventListener('loadedmetadata', function() {
+                    const duration = formatDuration(audioPlayer.duration);
+                    audioDuration.textContent = duration;
+                }, { once: true });
+                
+                // Show player
+                audioPlayerContainer.classList.add('show');
+            } else {
+                selectedFile = null;
+                document.getElementById('fileName').textContent = 'No file selected';
+                document.getElementById('uploadBtn').disabled = true;
+                document.getElementById('audioPlayerContainer').classList.remove('show');
+            }
+        }
+
+        // Format duration in mm:ss format
+        function formatDuration(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${minutes}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        async function loadModelInfo() {
+            try {
+                const response = await fetch(`${API_URL}/info`);
+                const data = await response.json();
+                
+                const infoGrid = document.getElementById('modelInfo');
+                infoGrid.innerHTML = `
+                    <div class="info-item">
+                        <div class="label">Model Type</div>
+                        <div class="value">LSTM</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Accuracy</div>
+                        <div class="value">${data.test_accuracy.toFixed(1)}%</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="label">Genres</div>
+                        <div class="value">${data.num_classes}</div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading model info:', error);
+            }
+        }
+
+        async function loadSamples() {
+            try {
+                const response = await fetch(`${API_URL}/samples`);
+                const data = await response.json();
+                samples = data.samples;
+                
+                const select = document.getElementById('sampleSelect');
+                select.innerHTML = '<option value="">-- Select a sample --</option>';
+                
+                samples.forEach(sample => {
+                    const option = document.createElement('option');
+                    option.value = sample.index;
+                    option.textContent = `${sample.filename} (${sample.actual_genre})`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading samples:', error);
+                showError('Failed to load samples. Make sure the backend is running.');
+            }
+        }
+
+        async function predictSample() {
+            const sampleIndex = document.getElementById('sampleSelect').value;
+            
+            if (!sampleIndex) {
+                showError('Please select a sample first!');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('predictBtn').disabled = true;
+            document.getElementById('resultCard').classList.remove('show');
+            document.getElementById('errorMessage').classList.remove('show');
+
+            try {
+                const response = await fetch(`${API_URL}/predict_sample`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sample_index: parseInt(sampleIndex)
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Prediction failed');
+                }
+
+                const result = await response.json();
+                displayResult(result, true); // true = has actual genre
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Prediction failed. Make sure the model is trained and backend is running.');
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('predictBtn').disabled = false;
+            }
+        }
+
+        async function predictUploadedAudio() {
+            if (!selectedFile) {
+                showError('Please select an audio file first!');
+                return;
+            }
+
+            console.log('[INFO] Starting prediction for:', selectedFile.name);
+
+            // Show loading, hide everything else
+            const loadingDiv = document.getElementById('loading');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const resultCard = document.getElementById('resultCard');
+            const errorDiv = document.getElementById('errorMessage');
+
+            loadingDiv.classList.add('show');
+            loadingDiv.textContent = 'Analyzing audio features (this may take 30-60 seconds for large files)';
+            uploadBtn.disabled = true;
+            resultCard.classList.remove('show');
+            errorDiv.classList.remove('show');
+
+            // Scroll to loading indicator
+            loadingDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+
+                console.log('[INFO] Sending upload request for file:', selectedFile.name);
+                console.log('[INFO] File size:', selectedFile.size, 'bytes');
+                console.log('[INFO] File type:', selectedFile.type);
+                
+                // Create abort controller for timeout (2 minutes)
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => {
+                    console.error('[ERROR] Request timed out after 120 seconds');
+                    controller.abort();
+                }, 120000); // 120 seconds
+
+                const response = await fetch(`${API_URL}/predict_uploaded_audio`, {
+                    method: 'POST',
+                    body: formData,
+                    signal: controller.signal
+                });
+
+                clearTimeout(timeoutId);
+
+                console.log('[INFO] Response received - Status:', response.status);
+                console.log('[INFO] Response headers:', Object.fromEntries(response.headers.entries()));
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('[ERROR] Server error response:', errorText);
+                    let errorData;
+                    try {
+                        errorData = JSON.parse(errorText);
+                    } catch (e) {
+                        errorData = { detail: errorText };
+                    }
+                    throw new Error(errorData.detail || 'Prediction failed');
+                }
+
+                const result = await response.json();
+                console.log('[SUCCESS] Prediction result received:', result);
+                
+                // Hide loading FIRST
+                loadingDiv.classList.remove('show');
+                loadingDiv.textContent = 'Analyzing audio features';
+                
+                // Small delay to ensure DOM is stable
+                setTimeout(() => {
+                    console.log('[INFO] Calling displayResult...');
+                    displayResult(result, false); // false = no actual genre
+                }, 50);
+                
+            } catch (error) {
+                console.error('[ERROR] Request failed:', error);
+                
+                // Hide loading
+                loadingDiv.classList.remove('show');
+                loadingDiv.textContent = 'Analyzing audio features';
+                
+                let errorMessage;
+                if (error.name === 'AbortError') {
+                    errorMessage = 'Request timed out. The audio file may be too large or complex. Try a shorter clip or different format.';
+                } else {
+                    errorMessage = error.message || 'Failed to analyze audio. Make sure the file is a valid audio format and the backend is running.';
+                }
+                
+                console.log('[INFO] Showing error:', errorMessage);
+                showError(errorMessage);
+                
+            } finally {
+                // Re-enable button
+                uploadBtn.disabled = false;
+                console.log('[INFO] Upload function completed');
+            }
+        }
+
+        function displayResult(result, hasActualGenre) {
+            try {
+                console.log('[INFO] Starting displayResult with:', result);
+                
+                // Ensure we have required elements
+                const resultCard = document.getElementById('resultCard');
+                if (!resultCard) {
+                    console.error('[ERROR] Result card element not found!');
+                    return;
+                }
+                
+                // Build result HTML with audio player in results
+                let resultHTML = `
+                    <div class="audio-player-container show">
+                        <h4>🎵 Now Playing</h4>
+                        <audio id="resultAudioPlayer" controls></audio>
+                        <div class="audio-info">
+                            <span>${result.filename || 'Unknown file'}</span>
+                            ${hasActualGenre ? `<span>Actual: ${result.actual_genre || 'Unknown'}</span>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="result-main">
+                        <div style="font-size: 1em; color: #666;">Predicted Genre:</div>
+                        <div class="genre">${(result.predicted_genre || 'Unknown').toUpperCase()}</div>
+                        <div class="confidence">
+                            Confidence: <span>${((result.confidence || 0) * 100).toFixed(1)}%</span>
+                        </div>
+                    </div>
+
+                    <div class="result-details">
+                        <div class="detail-item">
+                            <div class="label">Filename</div>
+                            <div class="value">${result.filename || 'Unknown'}</div>
+                        </div>
+                `;
+
+                if (hasActualGenre) {
+                    resultHTML += `
+                        <div class="detail-item">
+                            <div class="label">Actual Genre</div>
+                            <div class="value">${result.actual_genre || 'Unknown'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Result</div>
+                            <div class="value">
+                                <span class="status-badge ${result.correct ? 'correct' : 'incorrect'}">
+                                    ${result.correct ? '✓ CORRECT' : '✗ INCORRECT'}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                resultHTML += `
+                    </div>
+
+                    <div class="probability-bars">
+                        <h4>Probability Distribution</h4>
+                        <div id="probabilityBars"></div>
+                    </div>
+                `;
+
+                console.log('[INFO] Setting result HTML...');
+                resultCard.innerHTML = resultHTML;
+                
+                console.log('[INFO] Result HTML set, configuring audio...');
+                
+                // Set audio source based on result type
+                try {
+                    const resultAudioPlayer = document.getElementById('resultAudioPlayer');
+                    if (resultAudioPlayer) {
+                        if (hasActualGenre && result.actual_genre && result.filename) {
+                            // Dataset sample - use backend endpoint
+                            const audioUrl = `${API_URL}/audio/${result.actual_genre}/${result.filename}`;
+                            resultAudioPlayer.src = audioUrl;
+                            console.log('[INFO] Audio source set to:', audioUrl);
+                        } else if (selectedFile) {
+                            // Uploaded file - use the object URL we already have
+                            try {
+                                const audioURL = URL.createObjectURL(selectedFile);
+                                resultAudioPlayer.src = audioURL;
+                                console.log('[INFO] Audio source set to uploaded file:', audioURL);
+                            } catch (audioError) {
+                                console.warn('[WARN] Could not create audio URL:', audioError);
+                            }
+                        }
+                    }
+                } catch (audioError) {
+                    console.warn('[WARN] Audio setup failed:', audioError);
+                    // Don't let audio errors break the whole display
+                }
+                
+                console.log('[INFO] Updating probability bars...');
+                
+                // Update probability bars
+                try {
+                    const probBars = document.getElementById('probabilityBars');
+                    if (probBars && result.all_probabilities) {
+                        probBars.innerHTML = ''; // Clear existing bars
+                        
+                        const sortedProbs = Object.entries(result.all_probabilities)
+                            .sort((a, b) => b[1] - a[1]);
+                        
+                        sortedProbs.forEach(([genre, prob]) => {
+                            const percentage = ((prob || 0) * 100).toFixed(1);
+                            const probItem = document.createElement('div');
+                            probItem.className = 'prob-item';
+                            probItem.innerHTML = `
+                                <div class="prob-label">
+                                    <span>${genre || 'Unknown'}</span>
+                                    <span>${percentage}%</span>
+                                </div>
+                                <div class="prob-bar">
+                                    <div class="prob-fill" style="width: ${percentage}%"></div>
+                                </div>
+                            `;
+                            probBars.appendChild(probItem);
+                        });
+                        console.log('[INFO] Probability bars updated successfully');
+                    }
+                } catch (probError) {
+                    console.error('[ERROR] Probability bars update failed:', probError);
+                    // Don't let this break the whole display
+                }
+                
+                console.log('[INFO] Showing result card...');
+                
+                // Show result card
+                resultCard.classList.add('show');
+                
+                // Scroll to results after a short delay
+                setTimeout(() => {
+                    try {
+                        resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        console.log('[SUCCESS] Result card displayed and scrolled into view!');
+                    } catch (scrollError) {
+                        console.warn('[WARN] Scroll failed:', scrollError);
+                    }
+                }, 100);
+                
+            } catch (error) {
+                console.error('[ERROR] displayResult failed:', error);
+                // Show a basic error message instead of a blank page
+                const resultCard = document.getElementById('resultCard');
+                if (resultCard) {
+                    resultCard.innerHTML = `
+                        <div class="result-main">
+                            <div style="color: red;">Error displaying results</div>
+                            <div>Result: ${result.predicted_genre || 'Unknown'}</div>
+                            <div>Confidence: ${((result.confidence || 0) * 100).toFixed(1)}%</div>
+                        </div>
+                    `;
+                    resultCard.classList.add('show');
+                }
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 5000);
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            console.log('[INIT] Page loaded, initializing...');
+            
+            // Prevent any form submissions that might reload the page
+            document.addEventListener('submit', function(e) {
+                console.log('[PREVENT] Form submission prevented');
+                e.preventDefault();
+                return false;
+            });
+            
+            // Global error handler to catch any unhandled errors
+            window.addEventListener('error', function(e) {
+                console.error('[GLOBAL ERROR]', e.error);
+                console.error('Error details:', e.filename, e.lineno, e.colno);
+                return false; // Prevent page reload on error
+            });
+            
+            // Prevent page navigation
+            window.addEventListener('beforeunload', function(e) {
+                // Only show warning if actually uploading
+                const loading = document.getElementById('loading');
+                if (loading && loading.classList.contains('show')) {
+                    const message = 'Audio analysis in progress. Are you sure you want to leave?';
+                    e.returnValue = message;
+                    return message;
+                }
+            });
+            
+            init();
+        });
+    </script>
+</body>
+</html>
